@@ -7,9 +7,10 @@ import { notFound, Oops } from "./errors.ts";
 import { limit } from "./limit.ts";
 import { scoped } from "./scoped.ts";
 import type { Workspace } from "./workspace.ts";
+import { dayOf } from "./zone.ts";
 
 type ShareRow = { id: string; workspace_id: string; kind: string; record_id: string; version: number; token_hash: string; expires_at: string; off_at: string | null; opened_at: string | null };
-export type Share = { url: string; expiresAt: string; openedAt: string | null };
+export type Share = { url: string; expiresAt: string; openedAt: string | null; lastDay: string; openedDay: string | null };
 
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
 /** 128 bits in 22 characters. Made from the server's secret, so a member can see the same link again though it is not stored. */
@@ -30,7 +31,7 @@ export function getShare(ws: Workspace, kind: string, recordId: string): Share |
   const token = tokenOf(r.id, r.version);
   // Only differs when AUTH_SECRET was changed. The link shown from now on must be the one that works.
   if (hash(token) !== r.token_hash) db().prepare("update share set token_hash = ? where id = ?").run(hash(token), r.id);
-  return { url: `${env.appUrl}/s/${token}`, expiresAt: r.expires_at, openedAt: r.opened_at };
+  return { url: `${env.appUrl}/s/${token}`, expiresAt: r.expires_at, openedAt: r.opened_at, lastDay: dayOf(ws, r.expires_at), openedDay: r.opened_at && dayOf(ws, r.opened_at) };
 }
 
 /** The same link every time while it works. A new one if there was none, if it ended, or if `renew` is set. */

@@ -6,6 +6,8 @@ import { env } from "@/server/env";
 import { pageWorkspace } from "@/server/page";
 import { standing, usage } from "@/server/plans";
 import { workspacesOf } from "@/server/workspace";
+import { dayOf } from "@/server/zone";
+import { Zone } from "./zone";
 
 export const metadata: Metadata = { title: "Office" };
 
@@ -21,7 +23,7 @@ export default async function Page() {
   const s = standing(ws.id);
   const others = workspacesOf(ws.userId).filter((w) => w.id !== ws.id);
   const sums = usage(ws.id).filter((u) => used[u.name]);
-  if (ws.sample) return <><h1>Office</h1><section aria-labelledby="pe"><h2 id="pe">People</h2><ul className="plainlist"><li><span><b>Dana Whitfield (sample)</b>, owner</span></li></ul><p>In your own office you invite people, choose a plan and download everything here. <a href="/sign-up">Create an account</a></p></section>
+  if (ws.sample) return <><h1>Office</h1><section aria-labelledby="pe"><h2 id="pe">People</h2><ul className="plainlist"><li><span><b>Dana Whitfield (sample)</b>, owner</span></li></ul><p>In your own office you invite people, choose a plan and download everything here. <a href="/sign-up">Create an account</a></p></section><Zone ws={ws} />
     <section aria-labelledby="us"><h2 id="us">In use</h2><ul>{sums.map((u) => <li key={u.name}>{used[u.name]}: {Math.ceil(u.used)} of {u.max.toLocaleString("en-US")}</li>)}</ul></section></>;
   return (
     <>
@@ -46,9 +48,11 @@ export default async function Page() {
         {owner && <InviteForm />}
       </section>
 
+      <Zone ws={ws} />
+
       <section aria-labelledby="plan">
         <h2 id="plan">Plan</h2>
-        <p>{s.plan.name}{s.state === "trial" && s.billing && ` until ${s.trialEndsAt.slice(0, 10)}`}{s.state === "ended" && ", ended"}</p>
+        <p>{s.plan.name}{s.state === "trial" && s.billing && ` until ${dayOf(ws, s.trialEndsAt)}`}{s.state === "ended" && ", ended"}</p>
         <ul>{sums.map((u) => <li key={u.name}>{used[u.name]}: {Math.ceil(u.used)} of {u.max.toLocaleString("en-US")}</li>)}</ul>
         {!s.billing && <p>The free trial has no end date for now.</p>}
         {owner && s.billing && (s.state === "paid"

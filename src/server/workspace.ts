@@ -4,6 +4,7 @@ import { type Actor, record } from "./audit.ts";
 import { db } from "./db.ts";
 import { Oops } from "./errors.ts";
 import { type Scoped, scoped } from "./scoped.ts";
+import { firstZone } from "./zone.ts";
 
 export type User = { id: string; name: string; email: string; emailVerified: boolean; isAnonymous: boolean };
 export type Role = "owner" | "member";
@@ -46,7 +47,9 @@ export async function createWorkspace(headers: Headers, name: string) {
   const who = await currentUser(headers);
   if (!who) throw new Oops(401, "Sign in first.", "signed_out");
   if (who.user.isAnonymous) throw new Oops(403, "Create an account to have your own workspace.");
-  return auth().api.createOrganization({ headers, body: { name, slug: randomUUID() } });
+  const made = await auth().api.createOrganization({ headers, body: { name, slug: randomUUID() } });
+  if (made) firstZone(made, headers);
+  return made;
 }
 
 /**
@@ -60,6 +63,7 @@ export async function startSample(headers: Headers, seed: (w: { id: string; data
   const { user } = (await res.clone().json()) as { user: { id: string } };
   const made = await auth().api.createOrganization({ body: { name: "Sample workspace", slug: randomUUID(), userId: user.id } });
   if (!made) throw new Error("Sample workspace was not made");
+  firstZone(made, headers);
   await seed({ id: made.id, data: scoped(made.id) });
   return res;
 }

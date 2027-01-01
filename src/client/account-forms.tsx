@@ -132,7 +132,7 @@ export function UploadForm({ accept }: { accept: string }) {
   );
 }
 
-type Link = { url: string; expiresAt: string; openedAt: string | null } | null;
+type Link = { url: string; lastDay: string; openedDay: string | null } | null;
 /** Makes, shows, copies, renews and switches off the link to one record. */
 export function ShareLink({ kind, id, link: first }: { kind: string; id: string; link: Link }) {
   const [link, setLink] = useState(first);
@@ -148,7 +148,7 @@ export function ShareLink({ kind, id, link: first }: { kind: string; id: string;
     <div data-part="share">
       {link
         ? <>
-          <p><code>{link.url}</code> <small>Works until {link.expiresAt.slice(0, 10)}. {link.openedAt ? `Last opened ${link.openedAt.slice(0, 10)}.` : "Not opened yet."}</small></p>
+          <p><code>{link.url}</code> <small>Works until {link.lastDay}. {link.openedDay ? `Last opened ${link.openedDay}.` : "Not opened yet."}</small></p>
           <button type="button" onClick={copy}>Copy link</button> <button type="button" onClick={() => act("renew")}>Replace with a new link</button> <button type="button" onClick={() => act("stop")}>Switch off</button>
         </>
         : <button type="button" onClick={() => act("make")}>Make a link</button>}

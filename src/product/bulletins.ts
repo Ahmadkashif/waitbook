@@ -2,6 +2,7 @@ import type { Doubt } from "../engine/read.ts";
 import { doubts } from "../engine/read.ts";
 import { type Grid, monthNo, monthOf } from "../engine/types.ts";
 import type { Scoped } from "../server/scoped.ts";
+import { today } from "../server/zone.ts";
 import type { Bulletin, BulletinRow } from "./rows.ts";
 
 export const open = (r: BulletinRow): Bulletin => ({ ...r, grid: JSON.parse(r.grid) as Grid });
@@ -25,4 +26,5 @@ export function onSite(link: string, site: string) {
   try { const u = new URL(link); return u.protocol === "https:" && !u.username && (u.hostname === site || u.hostname.endsWith(`.${site}`)); } catch { return false; }
 }
 export const nextMonth = (m: string) => monthOf(monthNo(m) + 1);
-export const thisMonth = (now = new Date()) => now.toISOString().slice(0, 7);
+/** The month it is now for this office. */
+export const thisMonth = (ws: { id: string }) => today(ws).slice(0, 7);

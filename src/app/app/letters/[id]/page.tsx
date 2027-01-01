@@ -18,7 +18,7 @@ export default async function Page({ params }: PageProps<"/app/letters/[id]">) {
   return (
     <div className="letterpage"><div>
       <h1>Letter to {m.client}</h1><p>{kindName[l.kind]}. {sayMonth(l.month)} bulletin. {languages[l.language]}. Drafted by {l.written_by}.</p>
-      {l.sent_at && <p className="nudge quiet-nudge">Marked as sent on {onDay(l.sent_at)} by {l.sent_by}.</p>}
+      {l.sent_at && <p className="nudge quiet-nudge">Marked as sent on {onDay(l.sent_on!)} by {l.sent_by}.</p>}
       <LetterDesk key={`${l.id}${l.sent_at}`} id={l.id} subject={l.subject} body={l.body} sent={!!l.sent_at} locale={l.language} warn={who === null ? notChecked(l.language) : ""} />
       {!l.sent_at && <Do path={`/api/letters/${l.id}`} method="DELETE" confirm="Delete this draft?" then="/app/letters">Delete draft</Do>}
     </div><aside>
