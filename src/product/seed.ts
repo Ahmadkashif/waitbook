@@ -7,6 +7,7 @@ import type { Scoped } from "../server/scoped.ts";
 import { lineFor } from "./board.ts";
 import { confirmed, uscisPage } from "./bulletins.ts";
 import type { Matter } from "./rows.ts";
+import { dayOf } from "../server/zone.ts";
 
 export const sampleMonths = ["2026-11", "2026-12", "2027-01", "2027-02"] as const;
 type Run = [Cell, Cell, Cell, Cell | null];
@@ -81,7 +82,7 @@ export function seedSample({ id, data }: { id: string; data: Scoped }) {
   const write = (name: string, month: string, sent: number | null) => {
     const m = find(name), l = lineFor(m, all.find((b) => b.month === month)!, all), f = l.forecast, filing = l.letter === "mayFile" || l.letter === "papers";
     const text = letter(l.letter!, m.language, { client: m.client, firm: "Sample office", signer: who, category: m.category, priority: m.priority, month, cell: filing ? l.dates.cell : l.final.cell, ...(f?.kind === "range" ? { low: f.low, high: f.high } : {}) });
-    data.insert("letter", { matter_id: m.id, month, kind: l.letter, language: m.language, version: wordingVersion, ...text, written_by: who, sent_at: sent === null ? null : day(sent), sent_by: sent === null ? null : who, created_at: day(sent ?? 2) });
+    data.insert("letter", { matter_id: m.id, month, kind: l.letter, language: m.language, version: wordingVersion, ...text, written_by: who, sent_at: sent === null ? null : day(sent), sent_on: sent === null ? null : dayOf({ id }, day(sent)), sent_by: sent === null ? null : who, created_at: day(sent ?? 2) });
     log(sent === null ? "letter.drafted" : "letter.sent", m.client);
   };
   write("Kavita Rao", "2027-01", 12);

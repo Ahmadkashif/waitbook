@@ -3,7 +3,7 @@
 Waitbook, first version. Checked January 1, 2027. Port 5220.
 
 ## Tests
-- Unit and API: 114 passed, 13 files.
+- Unit and API: 125 passed, 16 files, with each office on its own time zone.
 - Browser: 22 passed, 11 journeys on laptop and phone.
 - `npm audit`: 0 known problems.
 - `tests/api/isolation.test.ts` uses this product's own cases to prove that offices are apart.

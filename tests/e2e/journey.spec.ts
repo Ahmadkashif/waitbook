@@ -101,12 +101,18 @@ test("from sign-up to letters sent after two bulletins, then invite, reset, expo
   // Invite a colleague, who joins from the link in the message.
   const guest = newEmail("guest");
   await openMenu(page); await page.locator("header").getByRole("link", { name: "Office", exact: true }).click(); await checkPage(page);
+  // The zone came from the browser when the workspace was made.
+  const zone = page.getByRole("combobox", { name: "Time zone" }); await expect(zone).toHaveValue(await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone));
+  await zone.selectOption("America/Los_Angeles"); await page.getByRole("button", { name: "Save time zone" }).click(); await expect(page.getByText("Saved.")).toBeVisible();
+  await page.reload(); await expect(zone).toHaveValue("America/Los_Angeles");
   await page.getByLabel("Email of the person to invite").fill(guest); await button(page, "Invite").click(); await expect(page.getByText(guest)).toBeVisible();
   const other = await browser.newContext(), theirs = await other.newPage(); await theirs.goto(linkIn(lastMail(guest)));
   await expect(theirs.getByRole("heading", { name: "Join Elm Street Immigration" })).toBeVisible(); await checkPage(theirs);
   await theirs.getByLabel("Your name").fill("Guest"); await theirs.getByLabel("Password").fill(password); await button(theirs, "Create account and join").click();
   await expect(event(theirs, "Decided")).toContainText("L. Reyes");
-  await theirs.goto("/app/settings"); await expect(button(theirs, "Delete office")).toHaveCount(0); await expect(button(theirs, "Leave office")).toBeVisible(); await other.close();
+  await theirs.goto("/app/settings");
+  await expect(theirs.getByText("Pacific. An owner can change it.")).toBeVisible(); await expect(theirs.getByRole("combobox", { name: "Time zone" })).toHaveCount(0);
+  await expect(button(theirs, "Delete office")).toHaveCount(0); await expect(button(theirs, "Leave office")).toBeVisible(); await other.close();
 
   // Forget the password, reset it from the message, and find the work still there.
   await openMenu(page); await button(page, "Sign out").click(); await page.waitForURL("**/");

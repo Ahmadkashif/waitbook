@@ -2,7 +2,7 @@
 export async function send<T = Record<string, unknown>>(path: string, body: unknown = {}, method = "POST"): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(path, body instanceof FormData ? { method, body } : { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    res = await fetch(path, body instanceof FormData ? { method, body } : { method, headers: { "content-type": "application/json", "x-time-zone": Intl.DateTimeFormat().resolvedOptions().timeZone ?? "" }, body: JSON.stringify(body) });
   } catch {
     throw new Error("We could not reach the server. Check your connection and try again.");
   }

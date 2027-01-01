@@ -14,7 +14,7 @@ export const POST = api(async ({ ws, body }) => {
   if ("text" in given && read.problems.filter((p) => /was not found/.test(p)).length === 2) throw new Oops(400, "We found no family tables in that text. Open the bulletin, select the whole page, copy it and paste it here.");
   const have = new Set(ws.data.list<BulletinRow>("bulletin").map((b) => b.month));
   // Without a month in the text the person sets it on the next page. Start from one that is free.
-  let month = read.month ?? thisMonth();
+  let month = read.month ?? thisMonth(ws);
   if (read.month && have.has(month)) throw new Oops(409, `${sayMonth(month)} is already here. Open it to correct a cell, or remove it first.`);
   while (have.has(month)) month = `${+month.slice(0, 4) + 1}${month.slice(4)}`;
   const row = ws.data.insert<BulletinRow>("bulletin", { month, grid: read.grid, link: officialLink(month), created_at: new Date().toISOString() });
