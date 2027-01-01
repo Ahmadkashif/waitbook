@@ -15,3 +15,5 @@ export function checkedBy(data: Scoped, language: Language): string | null {
   const w = data.list<Wording>("wording", { where: { language } })[0];
   return isChecked(w) ? w.checker : null;
 }
+/** A check as the history keeps it, so that the next one or a cleared one doesn't lose the remark. */
+export const sayCheck = (w: Wording) => (w.verdict ? { checker: w.checker, verdict: w.verdict, remark: w.remark, checked_at: w.checked_at } : undefined);

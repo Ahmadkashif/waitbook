@@ -1,5 +1,7 @@
 import { type Grid, missing, sayMonth } from "@/engine/types";
 import { onSite, officialLink, open } from "@/product/bulletins";
+import { assertCanDelete } from "@/product/finished";
+import { BULLETIN } from "@/product/kept";
 import { Cells } from "@/product/input";
 import type { BulletinRow } from "@/product/rows";
 import { api } from "@/server/api";
@@ -27,4 +29,9 @@ export const PATCH = api(async ({ ws, params, body }) => {
   if (changed.length || month !== old.month || link !== old.link) ws.record("bulletin.corrected", sayMonth(month), undefined, [...changed, ...(month !== old.month ? [`month was ${sayMonth(old.month)}`] : []), ...(link !== old.link ? ["link changed"] : [])].join("; "));
   return { left: missing(grid).length };
 });
-export const DELETE = api(({ ws, params }) => { ws.record("bulletin.removed", sayMonth(ws.data.remove<BulletinRow>("bulletin", params.id, what).month)); });
+export const DELETE = api(({ ws, params }) => {
+  const old = ws.data.get<BulletinRow>("bulletin", params.id, what);
+  assertCanDelete(ws, old, `${BULLETIN} You can still correct a cell.`, "remove it");
+  ws.data.remove("bulletin", old.id);
+  ws.record("bulletin.removed", sayMonth(old.month));
+});

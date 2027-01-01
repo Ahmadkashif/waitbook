@@ -10,5 +10,5 @@ export const POST = api(async ({ ws, params, body }) => {
   const { uscis, link } = await body(Uscis), old = ws.data.get<BulletinRow>("bulletin", params.id, "That bulletin");
   if (uscis && !onSite(link, "uscis.gov")) throw new Oops(400, "Give the address of the page on uscis.gov where you read it.");
   ws.data.update("bulletin", old.id, { uscis, uscis_link: uscis ? link : "", uscis_by: uscis ? ws.userName : null });
-  ws.record("bulletin.uscis", sayMonth(old.month), old.uscis ? tableName[old.uscis] : "Not recorded", uscis ? tableName[uscis] : "Not recorded");
+  ws.record("bulletin.uscis", sayMonth(old.month), old.uscis ? `${tableName[old.uscis]}, recorded by ${old.uscis_by} from ${old.uscis_link}` : "Not recorded", uscis ? tableName[uscis] : "Not recorded");
 });
