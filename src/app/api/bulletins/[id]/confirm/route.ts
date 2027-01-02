@@ -1,8 +1,8 @@
 import { missing, sayMonth } from "@/engine/types";
-import { eventName, lineFor } from "@/product/board";
+import { entries, eventName } from "@/product/board";
 import { bulletins, doubtsOf, key, onSite } from "@/product/bulletins";
 import { Confirm } from "@/product/input";
-import type { Matter } from "@/product/rows";
+import type { Handled, Matter } from "@/product/rows";
 import { api } from "@/server/api";
 import { db } from "@/server/db";
 import { sendMail } from "@/server/email";
@@ -22,11 +22,11 @@ export const POST = api(async ({ ws, params, body }) => {
   ws.data.update("bulletin", b.id, { confirmed_at: new Date().toISOString(), confirmed_by: ws.userName });
   ws.record("bulletin.confirmed", sayMonth(b.month));
   const all = bulletins(ws.data), now = all.find((x) => x.id === b.id)!;
-  const hits = ws.data.list<Matter>("matter", { where: { closed: 0 }, limit: 5000 }).map((m) => lineFor(m, now, all)).filter((l) => l.event);
+  const hits = entries(ws.data.list<Matter>("matter", { where: { closed: 0 }, limit: 5000 }), now, all, ws.data.list<Handled>("handled", { limit: 1e6 })).filter((l) => l.due && !l.decision), late = hits.filter((l) => l.due!.late).length;
   if (all[0].id === b.id && !ws.sample) {
     const people = db().prepare("select u.email from member m join user u on u.id = m.userId where m.organizationId = ?").all(ws.id) as { email: string }[];
     // No client names: mail is read in more places than the app.
-    const text = `${sayMonth(b.month)} Visa Bulletin, confirmed by ${ws.userName}.\n\n${hits.length ? `${hits.length} ${hits.length === 1 ? "case needs" : "cases need"} someone:\n${Object.entries(eventName).map(([k, name]) => [name, hits.filter((l) => l.event === k).length] as const).filter(([, n]) => n).map(([name, n]) => `- ${name}: ${n}`).join("\n")}` : "Nothing changed for any of your cases."}\n\nSee them: ${env.appUrl}/app?month=${b.month}\nThe bulletin: ${b.link}\n`;
+    const text = `${sayMonth(b.month)} Visa Bulletin, confirmed by ${ws.userName}.\n\n${hits.length ? `${hits.length} ${hits.length === 1 ? "case needs" : "cases need"} someone:\n${Object.entries(eventName).map(([k, name]) => [name, hits.filter((l) => l.due!.event === k).length] as const).filter(([, n]) => n).map(([name, n]) => `- ${name}: ${n}`).join("\n")}${late ? `\n\n${late} of them ${late === 1 ? "is" : "are"} from an earlier month, and nobody has written down a decision.` : ""}` : "Nothing changed for any of your cases."}\n\nSee them: ${env.appUrl}/app?month=${b.month}\nThe bulletin: ${b.link}\n`;
     for (const { email } of people) await sendMail({ to: email, subject: `${sayMonth(b.month)} bulletin: ${hits.length} ${hits.length === 1 ? "case needs" : "cases need"} someone`, text });
   }
   return { month: b.month, hits: hits.length };

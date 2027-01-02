@@ -91,8 +91,8 @@ export function seedSample({ id, data }: { id: string; data: Scoped }) {
   write("Arjun Mehta", "2027-01", null);
   write("Lin Yating", "2027-01", null);
   write("Wu Jianhong", "2026-12", 40);
-  for (const [name, what] of [["Kavita Rao", "Called. Papers go to the consulate this week."], ["Rosa Delgado", "Meeting booked. Medical exam first, then file."]] as const) {
-    data.insert("handled", { matter_id: find(name).id, month: "2027-01", what, by_name: who, created_at: day(11) });
+  for (const [name, what, month, ago] of [["Grace Mensah", "Wrote to ask whether she is in the US.", "2026-12", 43], ["Kavita Rao", "Called. Papers go to the consulate this week.", "2027-01", 11], ["Rosa Delgado", "Meeting booked. Medical exam first, then file.", "2027-01", 11]] as const) {
+    data.insert("handled", { matter_id: find(name).id, month, what, by_name: who, created_at: day(ago) });
     log("case.handled", name, undefined, what);
   }
 }

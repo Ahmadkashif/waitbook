@@ -1,10 +1,10 @@
 # Status
 
-Waitbook, first version. Checked January 1, 2027. Port 5220.
+Waitbook, first version. Checked January 2, 2027. Port 5220.
 
 ## Tests
-- Unit and API: 134 passed, 17 files, with each office on its own time zone.
-- Browser: 22 passed, 11 journeys on laptop and phone.
+- Unit and API: 140 passed, 18 files, with each office on its own time zone.
+- Browser: 24 passed, 12 journeys on laptop and phone.
 - `npm audit`: 0 known problems.
 - `tests/api/isolation.test.ts` uses this product's own cases to prove that offices are apart.
 
@@ -17,6 +17,7 @@ Waitbook, first version. Checked January 1, 2027. Port 5220.
 | 4 | Pasted bulletins are read in several layouts, and a smudged cell stays empty | Met on made-up text | `engine.test.ts`, browser journey |
 | 5 | No confirming with an empty or an unticked odd cell | Met | API tests and browser journey |
 | 6 | Lines that go back or stop are found, also across a missing month | Met | `engine.test.ts`, `tests/api/waitbook.test.ts` |
+| 6b | A change that nobody decided about stays on the list in every later month, in the email and in the spreadsheet too | Met | `tests/api/still-waiting.test.ts`, browser journey on both sizes |
 | 7 | The filing table counts inside the US only when recorded | Met | API tests, browser test on the sample |
 | 8 | A range with its record, or "too far to say" | Met | `tests/unit/forecast.test.ts` |
 | 9 | Ranges scored by replay with a method fixed beforehand | Met | `measure/METHOD-FROZEN.md`, `measure/result.json`, `README.md`, the method page |
@@ -32,6 +33,7 @@ Waitbook, first version. Checked January 1, 2027. Port 5220.
 - **A speaker** for Spanish, Tagalog, Chinese and Hindi. Until then every letter in those languages says that nobody has checked it.
 
 ## Not proven
+- A filing date that was open already in the very first bulletin is listed in that month only. Later months treat it as the starting point.
 - **The ranges beat the simple way by a little, not by much**, and they are very wide. For waits of 19 to 24 months of dates the truth was inside 79 times in 100, and 59 if every wait still open ends late.
 - Eleven years hold few separate long stretches. A new law or a stop would break the pattern.
 - "Unavailable" never appears in the past family tables. It was tested with made-up tables.

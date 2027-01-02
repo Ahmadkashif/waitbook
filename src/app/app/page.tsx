@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Decide, DraftLetter, MonthPick, Print } from "@/client/tools";
 import { sayMonths } from "@/engine/forecast";
 import { sayCell, sayDate, sayMonth, tableName } from "@/engine/types";
-import { type Event, eventName, gap, type Line, lineFor, sayNext } from "@/product/board";
+import { type Event, eventName, entries, type Entry, gap, letterMonth, sayNext } from "@/product/board";
 import { bulletins, nextMonth, officialIndex } from "@/product/bulletins";
 import type { Handled, Matter } from "@/product/rows";
 import { place, Source } from "@/product/ui";
@@ -23,16 +23,17 @@ export default async function Page({ searchParams }: PageProps<"/app">) {
         <li><h2>This month&apos;s bulletin</h2>{draft ? <><p>{sayMonth(draft.month)} is waiting for you to check it.</p><p><Link className="button" href={`/app/bulletins/${draft.id}`}>Check {sayMonth(draft.month)}</Link></p></> : <><p>Copy it from <a href={officialIndex}>the State Department&apos;s page</a> and paste it here. If you paste last month&apos;s first, you also see what changed.</p><p><Link className="button" href="/app/bulletins/new">Add a bulletin</Link></p></>}</li>
       </ol></>
   );
-  const lines = cases.map((m) => lineFor(m, b, ok)), done = new Map(ws.data.list<Handled>("handled", { where: { month: b.month }, limit: 5000 }).map((h) => [h.matter_id, h]));
-  const open = lines.filter((l) => l.event && !done.has(l.matter.id)), handled = lines.filter((l) => done.has(l.matter.id)), asks = lines.filter((l) => l.ask && !l.event && !done.has(l.matter.id)), quiet = lines.filter((l) => !l.event && !l.ask && !done.has(l.matter.id));
-  const missed = gap(ok, b.month), row = (l: Line) => {
-    const h = done.get(l.matter.id), t = l.event === "file" || l.event === "fileBack" ? "filing" : "final";
+  const lines = entries(cases, b, ok, ws.data.list<Handled>("handled", { limit: 1e6 }));
+  const open = lines.filter((l) => l.due && !l.decision), handled = lines.filter((l) => l.decision), asks = lines.filter((l) => l.ask && !l.due && !l.decision), quiet = lines.filter((l) => !l.due && !l.ask && !l.decision);
+  const missed = gap(ok, b.month), row = (l: Entry) => {
+    const h = l.decision, event = l.due?.event ?? l.event, t = event === "file" || event === "fileBack" ? "filing" : "final";
     return (
       <li key={l.matter.id} className="caseline">
         <div className="who"><h3><Link href={`/app/cases/${l.matter.id}`}>{l.matter.client}</Link></h3><p>{l.matter.ref && <>{l.matter.ref}<br /></>}{place(l.matter)}</p></div>
         <p className="dates"><span>{sayDate(l.matter.priority)}</span><small>{tableName[t]}: {sayCell(t === "filing" ? l.dates.cell : l.final.cell)}</small></p>
-        <div className="next"><p>{h ? <><b>{h.what}</b> <small>{h.by_name}</small></> : sayNext(l)}{l.matter.child ? <strong className="child"> A child on this case is near 21. A lawyer checks the age today.</strong> : null}</p>
-          <div className="acts">{l.letter && !h && <DraftLetter matter={l.matter.id} month={b.month} language={l.matter.language} />}<Decide matter={l.matter.id} month={b.month} what={h?.what} name={l.matter.client} /></div></div>
+        <div className="next"><p>{h ? <><b>{h.what}</b> <small>{h.by_name}{h.month !== b.month && `, in ${sayMonth(h.month)}`}</small></> : sayNext(l)}{l.matter.child ? <strong className="child"> A child on this case is near 21. A lawyer checks the age today.</strong> : null}</p>
+          {l.due?.late && !h && <p><small>Here since the {sayMonth(l.due.since)} bulletin. Nobody has written down a decision.{letterMonth(l, ok) !== b.month && " The letter is about that bulletin."}</small></p>}
+          <div className="acts">{l.letter && !h && <DraftLetter matter={l.matter.id} month={letterMonth(l, ok)} language={l.matter.language} />}<Decide matter={l.matter.id} month={h?.month ?? b.month} what={h?.what} name={l.matter.client} /></div></div>
       </li>);
   };
   return (
@@ -44,7 +45,7 @@ export default async function Page({ searchParams }: PageProps<"/app">) {
         : b === ok[0] && <p className="nudge quiet-nudge">Is the {sayMonth(nextMonth(b.month))} bulletin out? <Link href="/app/bulletins/new">Add it</Link></p>}
       {missed && <p className="nudge quiet-nudge">There is no bulletin here between {sayMonth(missed)} and {sayMonth(b.month)}, so changes are counted from {sayMonth(missed)}. <Link href="/app/bulletins/new">Add a month</Link></p>}
       {b.uscis === null && lines.some((l) => l.ask === "table") && <p className="nudge">Nobody has recorded which table USCIS named for {sayMonth(b.month)}. {n(lines.filter((l) => l.ask === "table").length, "case")} inside the US {lines.filter((l) => l.ask === "table").length === 1 ? "depends" : "depend"} on it. <Link className="button" href={`/app/bulletins/${b.id}#uscis`}>Record it</Link></p>}
-      {order.map((e) => { const here = open.filter((l) => l.event === e); return here.length > 0 && <section key={e} className={`event ${e}`} aria-labelledby={`e-${e}`}><h2 id={`e-${e}`}>{eventName[e]} <span>{here.length}</span></h2><ul>{here.map(row)}</ul></section>; })}
+      {order.map((e) => { const here = open.filter((l) => l.due!.event === e); return here.length > 0 && <section key={e} className={`event ${e}`} aria-labelledby={`e-${e}`}><h2 id={`e-${e}`}>{eventName[e]} <span>{here.length}</span></h2><ul>{here.map(row)}</ul></section>; })}
       {asks.length > 0 && <section className="event ask" aria-labelledby="e-ask"><h2 id="e-ask">Something to look up first <span>{asks.length}</span></h2><ul>{asks.map(row)}</ul></section>}
       {handled.length > 0 && <section className="event done" aria-labelledby="e-done"><h2 id="e-done">Decided <span>{handled.length}</span></h2><ul>{handled.map(row)}</ul></section>}
       <section aria-labelledby="e-quiet"><h2 id="e-quiet">No change <span>{quiet.length}</span></h2>
