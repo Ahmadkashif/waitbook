@@ -62,11 +62,12 @@ test("from sign-up to letters sent after two bulletins, then invite, reset, expo
   await confirm(page);
   await expect(event(page, "Date reached")).toContainText("S. Rao"); await expect(event(page, "Date reached")).toContainText("Final action dates: Jan 15, 2007");
   await expect(event(page, "No visas this month")).toContainText("L. Reyes");
-  await expect(page.locator("table.list")).toContainText("T. Wong");
+  // Wong's date was reached in December, and nobody has written down a decision.
+  await expect(event(page, "Date reached")).toContainText("T. Wong"); await expect(event(page, "Date reached")).toContainText("Here since the December 2026 bulletin.");
   await checkPage(page);
 
   // Draft Rao's letter, change it, and take it as a Word file without pressing Save first.
-  await event(page, "Date reached").getByRole("button", { name: "Draft letter" }).click(); await page.waitForURL(/\/app\/letters\/.+/);
+  await page.locator(".caseline", { hasText: "S. Rao" }).getByRole("button", { name: "Draft letter" }).click(); await page.waitForURL(/\/app\/letters\/.+/);
   const letter = page.getByLabel("Letter", { exact: true }); await expect(letter).toHaveValue(/January 15, 2007/); await checkPage(page);
   await letter.fill(`${await letter.inputValue()}\nCall Kim on Tuesday.`);
   const doc = await word(page); expect(doc).toContain("Call Kim on Tuesday."); expect(doc).toContain("January 15, 2007");
@@ -96,7 +97,7 @@ test("from sign-up to letters sent after two bulletins, then invite, reset, expo
   // A wrong cell found later: the correction moves the case at once.
   await page.getByRole("link", { name: "See both tables" }).click(); await button(page, "Correct a cell").click();
   const india = page.getByLabel("Final action dates, F4, India"); await india.fill("08JAN07"); await india.blur(); await expect(page.getByText("Final action dates, F4 India: Jan 8, 2007 saved.")).toBeAttached();
-  await page.goto("/app"); await expect(event(page, "Date reached")).toHaveCount(0); // The same day is not earlier.
+  await page.goto("/app"); await expect(page.locator(".caseline", { hasText: "T. Wong" })).toBeVisible(); await expect(page.locator(".caseline", { hasText: "S. Rao" })).toHaveCount(0); // The same day is not earlier.
 
   // Invite a colleague, who joins from the link in the message.
   const guest = newEmail("guest");
@@ -227,4 +228,20 @@ test("every page is accessible and fits the screen", async ({ page }) => {
   await page.goto("/pricing"); const n = page.getByLabel(/Family cases waiting/), on = page.locator(".price-plans .on"); for (const [v, name] of [["100", "Desk"], ["120", "Firm"], ["500", "Firm"], ["2000", "Large"]]) { await n.fill(v); await expect(on).toContainText(name); }
   await signUp(page);
   for (const path of ["/app", "/app/cases", "/app/cases/new", "/app/import", "/app/bulletins", "/app/bulletins/new", "/app/letters", "/app/languages", "/app/history", "/app/settings", "/app/account"]) { await page.goto(path); await checkPage(page); }
+});
+
+test("a turn that was missed is still on the list next month, until somebody decides", async ({ page }) => {
+  await signUp(page, "Owner", "Elm Street Immigration");
+  await page.goto("/app/import"); await page.getByLabel("Or paste the rows").fill("Name,File,Preference,Country of birth,Priority date,Location,Language\nAna Vale,1,F4,India,2007-01-08,Abroad,English\nSimon Hart,2,F1,Philippines,2013-08-30,Abroad,English\n");
+  await button(page, "Add 2 cases").click(); await expect(page.getByText("2 added.")).toBeVisible();
+  const stay = sampleGrid(2);
+  for (const [month, grid] of [["2027-04", sampleGrid(1)], ["2027-05", stay], ["2027-06", stay]] as const) { await paste(page, bulletinText(month, grid)); await confirm(page); }
+  await expect(heading(page, "2 cases need someone")).toBeVisible();
+  await expect(event(page, "Date reached")).toContainText("Ana Vale"); await expect(event(page, "The line went back")).toContainText("Simon Hart");
+  await expect(page.getByText("Here since the May 2027 bulletin. Nobody has written down a decision.")).toHaveCount(2); await checkPage(page);
+  await page.getByRole("link", { name: "Simon Hart" }).click(); await expect(page.locator(".nowbox")).toContainText("Since the May 2027 bulletin."); await checkPage(page);
+  await page.locator(".nowbox").getByRole("button", { name: "Draft letter" }).click(); await page.waitForURL(/\/app\/letters\/.+/); await expect(page.getByLabel("Letter", { exact: true })).toHaveValue(/moved the date back/);
+  await page.goto("/app"); await event(page, "Date reached").getByText("Write down the decision").click(); await event(page, "Date reached").getByLabel("What did you decide?").fill("Papers sent."); await event(page, "Date reached").getByRole("button", { name: "Save decision" }).click();
+  await expect(heading(page, "1 case needs someone")).toBeVisible(); await expect(event(page, "Decided")).toContainText("Papers sent.");
+  await page.goto("/app?month=2027-05"); await expect(event(page, "Decided")).toContainText("in June 2027"); await expect(heading(page, "1 case needs someone")).toBeVisible();
 });

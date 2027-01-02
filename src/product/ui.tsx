@@ -30,7 +30,7 @@ export function Estimate({ line }: { line: Line }) {
   const facts = <ul>
     <li>{f.ahead === 1 ? "Up to a month" : sayMonths(f.ahead)} of priority dates between the table and this client.</li>
     {f.facts.pace !== null && <li>Since the line was last Current, or since 2015, it has moved {f.facts.pace.toFixed(1)} months of dates a month.</li>}
-    {f.facts.lastYear !== null && <li>In the year to {sayMonth(replayed.known)} it moved {Math.abs(f.facts.lastYear).toFixed(1)} months of dates{f.facts.lastYear < 0 ? ", backwards" : ""}.</li>}
+    {f.facts.lastYear !== null && <li>By an open copy of the bulletins, it moved {Math.abs(f.facts.lastYear).toFixed(1)} months of dates{f.facts.lastYear < 0 ? ", backwards," : ""} in the year to {sayMonth(replayed.known)}. Nobody has compared that copy with the official pages yet.</li>}
     <li>{f.facts.back ? `It has gone back ${f.facts.back === 1 ? "once" : `${f.facts.back} times`} since 2015.` : "It has not gone back since 2015, which does not mean that it can't."}</li>
   </ul>;
   return (
